@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>오뚜기 라면 취향 유형 테스트 | My Otoki Ramen Persona</title>
+    <style>
+        /* CSS Variables & Reset */
+        :root {
+            --c-yellow: #FFD600;
+            --c-red: #E61E2B;
+            --c-red-dark: #cc1a26;
+            --c-bg: #F8F9FA;
+            --c-card: #FFFFFF;
+            --c-text: #222222;
+            --c-text-muted: #666666;
+            --c-border: #EEEEEE;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: var(--c-bg); color: var(--c-text); display: flex; justify-content: center; min-height: 100vh; }
+        
+        /* Layout */
+        #app { background-color: var(--c-card); width: 100%; max-width: 480px; min-height: 100vh; position: relative; overflow-x: hidden; box-shadow: 0 0 20px rgba(0,0,0,0.05); display: flex; flex-direction: column; }
+        .view { display: none; padding: 30px 20px; flex: 1; flex-direction: column; animation: fadeIn 0.4s ease; }
+        .view.active { display: flex; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Typography & Common */
+        .logo { color: var(--c-red); font-weight: 900; font-size: 24px; text-align: center; margin-bottom: 20px; letter-spacing: -0.5px; }
+        h1 { font-size: 24px; font-weight: 800; text-align: center; line-height: 1.4; word-break: keep-all; margin-bottom: 12px; }
+        p.subtitle { text-align: center; color: var(--c-text-muted); font-size: 15px; line-height: 1.5; word-break: keep-all; margin-bottom: 30px; }
+        
+        .btn { width: 100%; border: none; padding: 16px; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; transition: 0.2s; text-align: center; text-decoration: none; display: inline-block; }
+        .btn-primary { background-color: var(--c-yellow); color: #000; }
+        .btn-primary:active { background-color: #e6c100; }
+        .btn-red { background-color: var(--c-red); color: #fff; }
+        .btn-red:active { background-color: var(--c-red-dark); }
+        .btn-outline { background-color: #fff; border: 2px solid var(--c-border); color: var(--c-text); }
+        .btn-outline:active { border-color: var(--c-yellow); background-color: #fffcf0; }
+
+        /* View: Language & Start */
+        .lang-grid { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+        .hero-img { font-size: 100px; text-align: center; margin: 20px 0 40px; animation: bounce 2s infinite; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+        /* View: Quiz */
+        .progress-container { margin-bottom: 30px; }
+        .progress-text { font-size: 14px; font-weight: 700; color: var(--c-red); margin-bottom: 8px; text-align: right; }
+        .progress-bar { width: 100%; height: 8px; background-color: var(--c-border); border-radius: 4px; overflow: hidden; }
+        .progress-fill { height: 100%; background-color: var(--c-red); width: 0%; transition: width 0.3s ease; }
+        .question-box { flex: 1; display: flex; flex-direction: column; justify-content: center; margin-bottom: 30px; }
+        .q-text { font-size: 22px; font-weight: 700; line-height: 1.5; text-align: center; word-break: keep-all; }
+        .answer-grid { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+        .btn-answer { padding: 20px; font-size: 16px; min-height: 80px; display: flex; align-items: center; justify-content: center; }
+
+        /* View: Result */
+        .story-card { background: linear-gradient(135deg, #FFEF99, #FFD600); border-radius: 20px; padding: 30px 20px; text-align: center; aspect-ratio: 9/16; display: flex; flex-direction: column; justify-content: center; box-shadow: 0 10px 20px rgba(0,0,0,0.1); margin-bottom: 30px; position: relative; overflow: hidden; }
+        .story-card::before { content: ''; position: absolute; top: -50px; left: -50px; width: 150px; height: 150px; background: rgba(255,255,255,0.3); border-radius: 50%; }
+        .res-emoji { font-size: 90px; margin-bottom: 10px; filter: drop-shadow(0 5px 10px rgba(0,0,0,0.1)); }
+        .res-type { font-size: 26px; font-weight: 900; color: var(--c-red); margin-bottom: 8px; }
+        .res-sub { font-size: 16px; font-weight: 700; color: #000; margin-bottom: 20px; word-break: keep-all; }
+        .res-tags { font-size: 14px; color: var(--c-red-dark); font-weight: 600; margin-top: auto; }
+
+        .info-box { background-color: #fff; border: 2px solid var(--c-border); border-radius: 16px; padding: 20px; margin-bottom: 20px; }
+        .info-title { font-size: 14px; font-weight: 800; color: var(--c-text-muted); margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+        .info-desc { font-size: 15px; line-height: 1.6; margin-bottom: 15px; word-break: keep-all; }
+        
+        .mall-card { display: flex; align-items: center; gap: 15px; background: var(--c-bg); padding: 15px; border-radius: 12px; margin-bottom: 20px; }
+        .mall-img { font-size: 40px; }
+        .mall-text { flex: 1; }
+        .mall-name { font-weight: 800; font-size: 16px; margin-bottom: 4px; }
+        .mall-slogan { font-size: 12px; color: var(--c-text-muted); }
+
+        .section-title { font-size: 18px; font-weight: 800; margin: 30px 0 15px; }
+        .rec-grid { display: flex; gap: 10px; margin-bottom: 30px; }
+        .rec-item { flex: 1; background: var(--c-bg); border-radius: 12px; padding: 15px 10px; text-align: center; cursor: pointer; }
+        .rec-item:active { background: #eee; }
+        .rec-emoji { font-size: 30px; margin-bottom: 8px; }
+        .rec-name { font-size: 13px; font-weight: 700; word-break: keep-all; }
+
+        .vote-box { background: var(--c-bg); border-radius: 16px; padding: 20px; text-align: center; margin-bottom: 30px; }
+        .vote-select { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--c-border); font-family: inherit; font-size: 15px; margin: 10px 0; }
+        
+        .action-btns { display: flex; flex-direction: column; gap: 10px; margin-bottom: 40px; }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <!-- 1. Language Selection -->
+    <div id="view-lang" class="view active">
+        <div class="logo">OTOKI</div>
+        <h1>Select Language</h1>
+        <p class="subtitle">언어를 선택해주세요</p>
+        <div class="lang-grid">
+            <button class="btn btn-outline" onclick="setLang('ko')">🇰🇷 한국어</button>
+            <button class="btn btn-outline" onclick="setLang('en')">🇺🇸 English</button>
+            <button class="btn btn-outline" onclick="setLang('zh')">🇨🇳 中文 (简体)</button>
+            <button class="btn btn-outline" onclick="setLang('ja')">🇯🇵 日本語</button>
+            <button class="btn btn-outline" onclick="setLang('vi')">🇻🇳 Tiếng Việt</button>
+        </div>
+    </div>
+
+    <!-- 2. Start Screen -->
+    <div id="view-start" class="view">
+        <div class="logo">OTOKI</div>
+        <h1 id="ui-start-title"></h1>
+        <p class="subtitle" id="ui-start-sub"></p>
+        <div class="hero-img">🍜</div>
+        <button class="btn btn-primary" id="btn-start" onclick="startQuiz()"></button>
+    </div>
+
+    <!-- 3. Quiz Screen -->
+    <div id="view-quiz" class="view">
+        <div class="progress-container">
+            <div class="progress-text"><span id="q-curr">1</span> / <span id="q-tot">20</span></div>
+            <div class="progress-bar"><div class="progress-fill" id="q-fill"></div></div>
+        </div>
+        <div class="question-box">
+            <div class="q-text" id="q-text"></div>
+        </div>
+        <div class="answer-grid">
+            <button class="btn btn-outline btn-answer" id="ans-a" onclick="handleAnswer('A')"></button>
+            <button class="btn btn-outline btn-answer" id="ans-b" onclick="handleAnswer('B')"></button>
+        </div>
+    </div>
+
+    <!-- 4. Result Screen -->
+    <div id="view-result" class="view">
+        <div class="logo">OTOKI</div>
+        
+        <!-- Story Card (9:16) -->
+        <div class="story-card" id="story-capture">
+            <div id="res-badge" style="font-size:14px; font-weight:800; color:#e61e2b; margin-bottom:10px;"></div>
+            <div class="res-emoji" id="res-emoji"></div>
+            <div class="res-type" id="res-title"></div>
+            <div class="res-sub" id="res-subtitle"></div>
+            <div style="background:rgba(255,255,255,0.7); border-radius:12px; padding:15px; margin: 15px 0; text-align:left; font-size:14px; line-height:1.5;" id="res-desc"></div>
+            <div class="res-tags" id="res-tags"></div>
+        </div>
+
+        <p style="text-align:center; font-size:13px; color:var(--c-text-muted); margin-top:-20px; margin-bottom:20px;" id="ui-cap-guide"></p>
+
+        <!-- Details Info -->
+        <div class="info-box">
+            <div class="info-title">✨ <span id="ui-sit"></span></div>
+            <div class="info-desc" id="res-sit"></div>
+            <div class="info-title">🧀 <span id="ui-top"></span></div>
+            <div class="info-desc" id="res-top"></div>
+            <div class="info-title">🤝 <span id="ui-mate"></span></div>
+            <div class="info-desc" id="res-mate" style="margin-bottom:0;"></div>
+        </div>
+
+        <!-- Product & Mall -->
+        <h2 class="section-title" id="ui-prod-title"></h2>
+        <div class="mall-card">
+            <div class="mall-img" id="res-prod-img"></div>
+            <div class="mall-text">
+                <div class="mall-name" id="res-prod-name"></div>
+                <div class="mall-slogan" id="res-prod-desc"></div>
+            </div>
+        </div>
+        <button class="btn btn-red" id="btn-mall" onclick="openMall()"><span style="margin-right:5px;">🛒</span> <span id="ui-btn-mall"></span></button>
+
+        <!-- Recommendations -->
+        <h2 class="section-title" id="ui-rec-title"></h2>
+        <div class="rec-grid">
+            <div class="rec-item" onclick="alert('테스트 추천 라면입니다!')">
+                <div class="rec-emoji" id="rec1-img"></div>
+                <div class="rec-name" id="rec1-name"></div>
+            </div>
+            <div class="rec-item" onclick="alert('테스트 추천 라면입니다!')">
+                <div class="rec-emoji" id="rec2-img"></div>
+                <div class="rec-name" id="rec2-name"></div>
+            </div>
+        </div>
+
+        <!-- Voting -->
+        <div class="vote-box">
+            <h3 style="font-size:16px; font-weight:800; margin-bottom:10px;" id="ui-vote-title"></h3>
+            <select class="vote-select" id="vote-select">
+                <option value="" disabled selected id="ui-vote-sel"></option>
+                <option value="jin">진라면</option>
+                <option value="yeul">열라면</option>
+                <option value="sesame">참깨라면</option>
+                <option value="cup">컵누들</option>
+            </select>
+            <button class="btn btn-primary" style="padding:12px; font-size:14px;" onclick="submitVote()" id="btn-vote"></button>
+        </div>
+
+        <!-- Actions -->
+        <div class="action-btns">
+            <button class="btn btn-outline" id="btn-share" onclick="shareSNS()"></button>
+            <button class="btn btn-outline" id="btn-retry" onclick="location.reload()" style="background:#eee;"></button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- 1. Settings & Links ---
+    const MQS = 20; // 문항 수
+    
+    // 오뚜기 공식몰 링크 매핑
+    const productLinks = {
+        jinMild: "https://www.ottogimall.co.kr/front/product/2301",
+        jinMedium: "https://www.ottogimall.co.kr/front/product/2301",
+        jinSpicy: "https://www.ottogimall.co.kr/front/product/2301",
+        sesame: "https://www.ottogimall.co.kr/front/product/2302",
+        jinJjambbong: "https://www.ottogimall.co.kr/front/product/2303",
+        creamJjambbong: "https://www.ottogimall.co.kr/front/product/2304",
+        yeul: "https://www.ottogimall.co.kr/front/product/2305",
+        roseYeul: "https://www.ottogimall.co.kr/front/product/2306",
+        seaweed: "https://www.ottogimall.co.kr/front/product/2307",
+        odongtong: "https://www.ottogimall.co.kr/front/product/2308",
+        jjashullang: "https://www.ottogimall.co.kr/front/product/2309",
+        bibim: "https://www.ottogimall.co.kr/front/product/2310",
+        cupNoodle: "https://www.ottogimall.co.kr/front/product/2311",
+        realCheese: "https://www.ottogimall.co.kr/front/product/2312"
+    };
+
+    // 결과 14종 식별자
+    const rTypes = ['jinMild', 'jinMedium', 'jinSpicy', 'sesame', 'jinJjambbong', 'creamJjambbong', 'yeul', 'roseYeul', 'seaweed', 'odongtong', 'jjashullang', 'bibim', 'cupNoodle', 'realCheese'];
+
+    // --- 2. Scoring Vector Logic ---
+    // 축: [도전(Adv), 감성(Emo), 트렌드(Tre), 외향(Ext), 자극(Sti)]
+    // 문항별 A/B 선택 시 더해질 가중치
+    const scoringRules = [
+        { A: [-1, 0, -1, 0, -1], B: [1, 0, 1, 0, 1] }, // Q1 메뉴
+        { A: [-1, -1, 0, 0, 0], B: [1, 1, 0, 0, 0] },  // Q2 여행
+        { A: [0, 0, 0, -2, -1], B: [0, 0, 1, 2, 1] },  // Q3 주말
+        { A: [0, 0, 0, 0, -2], B: [0, 0, 0, 0, 2] },   // Q4 매운맛
+        { A: [-1, 0, -2, 0, 0], B: [1, 0, 2, 0, 0] },  // Q5 유행
+        { A: [0, -1, 0, 0, 0], B: [0, 2, 1, 0, 0] },   // Q6 요리
+        { A: [0, 0, 0, -1, -1], B: [0, 0, 0, 1, 1] },  // Q7 친구
+        { A: [0, 0, 0, 0, 1], B: [0, 1, 0, 0, -1] },   // Q8 스트레스
+        { A: [0, -1, 0, 0, 0], B: [0, 1, 1, 0, 0] },   // Q9 소비
+        { A: [0, 1, 0, -1, -1], B: [1, 0, 0, 1, 1] },  // Q10 취미
+        { A: [0, 0, -1, -1, 0], B: [0, 0, 1, 1, 0] },  // Q11 SNS
+        { A: [-1, 0, 0, 0, 0], B: [1, 0, 1, 0, 0] },   // Q12 업무
+        { A: [-1, 0, -1, 0, -1], B: [1, 1, 1, 0, 1] }, // Q13 라면요리
+        { A: [0, 0, -1, -1, 0], B: [0, 0, 1, 1, 1] },  // Q14 패션
+        { A: [0, 0, 0, -1, -1], B: [1, 0, 0, 1, 1] },  // Q15 약속
+        { A: [0, 0, 0, 0, -1], B: [0, 0, 0, 0, 1] },   // Q16 야식
+        { A: [0, 0, -2, 0, 0], B: [0, 0, 2, 0, 0] },   // Q17 밈
+        { A: [0, 0, -1, 0, 0], B: [1, 0, 1, 0, 0] },   // Q18 카페
+        { A: [0, 1, 0, -1, 0], B: [0, 0, 0, 1, 0] },   // Q19 대화
+        { A: [-1, -1, 0, 0, 0], B: [1, 0, 0, 0, 0] }   // Q20 방
+    ];
+
+    // 결과 14종의 목표 벡터 (스케일 대략 -10 ~ 10 기준)
+    const targetVectors = {
+        jinMild: [-3, -1, -2, -1, -5],
+        jinMedium: [0, 0, 0, 0, -1],
+        jinSpicy: [1, 0, 1, 2, 4],
+        sesame: [-1, 4, 1, 0, 1],
+        jinJjambbong: [2, 3, 1, 1, 3],
+        creamJjambbong: [1, 4, 4, 1, 1],
+        yeul: [4, 0, 1, 3, 6],
+        roseYeul: [2, 3, 5, 2, 4],
+        seaweed: [-4, 2, -3, -3, -4],
+        odongtong: [-2, -1, -1, 0, 0],
+        jjashullang: [1, -1, 3, 0, 1],
+        bibim: [3, 1, 2, 3, 3],
+        cupNoodle: [0, 2, 4, 0, -2],
+        realCheese: [0, 4, 3, -1, -1]
+    };
+
+    // --- 3. JSON Data (i18n) ---
+    // 구조 최적화를 위해 배열 형태 혼용 (토큰 제한 고려)
+    const i18n = {
+        ko: {
+            ui: {
+                start_title: "🍜 당신의 오뚜기 라면<br>취향 유형은?",
+                start_sub: "20개의 질문을 통해 나와 가장 닮은<br>오뚜기 라면을 찾아보세요!",
+                btn_start: "테스트 시작하기",
+                badge: "나의 K-라면 페르소나는?",
+                cap_guide: "이미지를 길게 누르거나 캡처해서 스토리에 공유해보세요!",
+                sit: "추천 상황", top: "추천 토핑", mate: "환상의 짝꿍",
+                prod_title: "이 라면은 어떤가요?", btn_mall: "오뚜기 공식몰 구매하기",
+                rec_title: "이런 라면도 좋아할 수 있어요",
+                vote_title: "가장 먹어보고 싶은 오뚜기 라면은?", vote_sel: "선택해주세요", btn_vote: "투표하기",
+                btn_share: "📱 결과 공유하기", btn_retry: "다시 테스트하기",
+                share_text: "당신의 오뚜기 라면 유형도 확인해보세요!\n\n#오뚜기 #진앤지니 #오뚜기라면유형테스트 #KFood #KRamyun",
+                voted: "투표가 완료되었습니다! 결과는 글로벌 통계에 반영됩니다."
+            },
+            q: [
+                ["식당에서 메뉴를 정할 때 나는?", "실패 없는 베스트 메뉴", "궁금했던 새로운 신메뉴"],
+                ["여행 스타일은?", "분 단위로 짜여진 완벽한 계획표", "발길 닿는 대로, 즉흥적인 재미"],
+                ["주말 약속 패턴은?", "집에서 넷플릭스 보며 힐링", "핫플 카페와 맛집 투어"],
+                ["매운 음식을 먹을 때", "적당히 맛있게 매운 게 좋아", "땀 뻘뻘 흘리며 스트레스 해소!"],
+                ["유행하는 아이템이나 디저트를 보면", "내 스타일 아니면 굳이 안 함", "유행하는 건 한 번쯤 해봐야지"],
+                ["요리할 때 나의 성향은?", "빠르고 간편하게 실용성 100%", "예쁜 그릇에 담아 감성 챙기기"],
+                ["친구를 만날 때 선호하는 분위기는?", "조용한 곳에서 1:1 딥톡", "여럿이서 왁자지껄 신나는 파티"],
+                ["스트레스 만땅일 때 땡기는 음식은?", "매콤하고 자극적인 맛", "달달하거나 부드럽고 고소한 맛"],
+                ["물건을 살 때 더 중요하게 생각하는 것은?", "가성비와 실용성", "디자인이나 패키징의 감성"],
+                ["새로운 취미를 하나 배운다면?", "정적인 독서 모임이나 공예", "동적인 클라이밍, 러닝 크루"],
+                ["SNS 활동 스타일은?", "주로 눈팅만 하거나 가끔 업로드", "스토리로 내 일상을 적극 공유"],
+                ["팀 프로젝트에서 나는 주로?", "정해진 규칙대로 꼼꼼히 정리", "틀을 깨는 기발한 아이디어 제시"],
+                ["라면을 끓일 때 나는?", "봉지 뒷면 조리법 그대로 정석대로", "치즈, 파, 소시지 등 나만의 꿀조합 창조"],
+                ["평소 옷 입는 스타일은?", "무난하고 깔끔한 베이직 톤", "톡톡 튀는 포인트 컬러나 패턴"],
+                ["갑작스러운 당일 번개 약속", "기 빨린다... 핑계 대고 쉰다", "오히려 좋아! 바로 튀어나감"],
+                ["밤 11시, 야식이 미친 듯이 땡길 때", "참는다. 내일 아침에 먹자", "일단 먹고 내일 붓기 걱정한다"],
+                ["새로 유행하는 밈이나 신조어", "잘 모름. 뜻 찾아봐야 함", "이미 실생활에서 적극 사용 중"],
+                ["카페에 가면 주로 시키는 메뉴는?", "언제나 마시던 아아/뜨아", "시즌 한정판 예쁜 신메뉴"],
+                ["대화할 때 나는?", "주로 리액션하며 들어주는 편", "주제 던지며 대화를 이끄는 편"],
+                ["내 방 상태는 보통?", "물건은 제자리에, 항상 깔끔함", "약간 어질러져 있어야 마음이 편함"]
+            ],
+            r: {
+                jinMild: { name: "진라면 순한맛형", sub: "어떤 상황에서도 사랑받는 국민 호감형", desc: "모난 곳 없이 둥글둥글한 성격의 소유자예요. 안정적이고 편안한 관계를 추구하며, 자극적인 일보다는 소소하고 평화로운 일상을 사랑합니다. 어디서든 잘 녹아드는 친화력을 가졌어요.", sit: "비 오는 주말, 집에서 힐링할 때", top: "부드러운 계란탁", mate: "참깨라면형", t: "#순둥이 #안정추구 #국민호감", pname: "진라면 순한맛", pdesc: "부드럽고 깊은 국물 맛으로 누구나 즐길 수 있는 대표 라면" },
+                jinMedium: { name: "진라면 약간매운맛형", sub: "완벽한 밸런스를 아는 평화주의자", desc: "이성적이면서도 감성적인 밸런스를 아주 잘 유지하는 타입입니다. 상황에 맞게 유연하게 대처하며, 적당한 센스를 발휘해 무리에서 늘 든든한 조력자 역할을 합니다.", sit: "친구들과 캠핑가서 아침에", top: "아삭아삭한 파 송송", mate: "오동통면형", t: "#밸런스장인 #센스쟁이 #외유내강", pname: "진라면", pdesc: "순한맛과 매운맛 사이, 완벽한 밸런스를 갖춘 K-라면" },
+                jinSpicy: { name: "진라면 매운맛형", sub: "적당한 자극을 즐기는 인싸", desc: "에너지가 넘치고 사람들과 어울리는 것을 좋아합니다. 일상에 약간의 매콤한 스릴과 도전을 즐기며, 트렌드에도 뒤처지지 않는 대중적인 인싸 스타일입니다.", sit: "한강에서 친구들과 치맥 후", top: "슬라이스 치즈 1장", mate: "진비빔면형", t: "#인싸력만렙 #매운맛인생 #도전적", pname: "진라면 매운맛", pdesc: "쫄깃한 면발과 진한 매운 국물의 환상적인 조화" },
+                sesame: { name: "참깨라면형", sub: "알수록 매력 넘치는 디테일 장인", desc: "겉보기엔 무난해 보이지만 알수록 고소하고 깊은 매력을 가진 사람입니다. 감수성이 풍부하고 작은 디테일을 챙길 줄 아는 섬세함을 지녔습니다.", sit: "새벽까지 시험공부 하다 출출할 때", top: "전자레인지 2분 꿀팁 조리", mate: "진라면 순한맛형", t: "#디테일장인 #고소한성격 #감성파", pname: "참깨라면", pdesc: "계란블럭과 참기름으로 볶아낸 고소함의 끝판왕" },
+                jinJjambbong: { name: "진짬뽕형", sub: "확고한 취향을 가진 개성파", desc: "자신만의 확고한 색깔과 깊이가 있는 사람입니다. 남들이 다 하는 뻔한 유행보다는 내 마음이 끌리는 진한 경험을 선호하며, 카리스마 있는 매력을 가졌습니다.", sit: "스트레스 팍팍 받는 퇴근길", top: "신선한 해산물 약간", mate: "짜슐랭형", t: "#개성파 #확고한취향 #카리스마", pname: "진짬뽕", pdesc: "진한 불맛과 굵고 쫄깃한 면발의 프리미엄 짬뽕" },
+                creamJjambbong: { name: "크림진짬뽕형", sub: "트렌드 최전선에 있는 부드러운 힙스터", desc: "가장 힙한 트렌드에 민감하면서도 사람을 대할 땐 한없이 부드러운 성격입니다. 이질적인 것들을 조화롭게 섞어내는 감각이 뛰어나며 패션과 맛집에 진심입니다.", sit: "홈파티에서 분위기 내고 싶을 때", top: "파마산 치즈 가루 톡톡", mate: "로제열라면형", t: "#힙스터 #트렌드세터 #외강내유", pname: "크림진짬뽕", pdesc: "매콤한 불맛에 부드러운 크림이 더해진 로제 짬뽕" },
+                yeul: { name: "열라면형", sub: "열정 MAX 불도저", desc: "목표가 생기면 무서운 집중력으로 돌진하는 열정 부자입니다. 강렬하고 화끈한 성격으로 주변에 에너지를 불어넣으며, 한 번 꽂힌 일은 끝을 봅니다.", sit: "매운맛으로 스트레스 부수고 싶을 때", top: "순두부 숭덩숭덩", mate: "진라면 매운맛형", t: "#열정만수르 #불도저 #직진본능", pname: "열라면", pdesc: "스트레스가 확 풀리는 얼큰하고 강렬한 매운맛" },
+                roseYeul: { name: "로제열라면형", sub: "자극과 부드러움을 다 가진 반전 매력", desc: "때로는 화끈하게, 때로는 스윗하게 행동하는 반전 매력의 소유자입니다. 유행하는 레시피나 놀거리는 다 섭렵하고 있으며, 콘텐츠 소비력이 매우 높습니다.", sit: "친구들과 파자마 파티할 때", top: "비엔나 소시지", mate: "크림진짬뽕형", t: "#반전매력 #인싸템 #콘텐츠덕후", pname: "로제열라면", pdesc: "열라면의 매운맛과 크림의 부드러움이 만난 환상 비율" },
+                seaweed: { name: "쇠고기미역국라면형", sub: "바다처럼 넓고 깊은 마음", desc: "자극적인 일보다는 나만의 평화로운 루틴을 사랑합니다. 속이 깊고 다정해서 주변 사람들의 생일이나 기념일을 가장 잘 챙겨주는 따뜻한 사람입니다.", sit: "생일인데 미역국 끓이기 귀찮을 때", top: "김치 한 조각 척", mate: "진라면 순한맛형", t: "#다정다감 #바다같은마음 #루틴러", pname: "쇠고기미역국라면", pdesc: "소고기 양지와 미역이 듬뿍 들어간 든든한 보양식 라면" },
+                odongtong: { name: "오동통면형", sub: "여유롭지만 속이 꽉 찬 외유내강", desc: "평소엔 느긋하고 여유로워 보이지만, 자기만의 단단한 뚝심이 있는 사람입니다. 스트레스에 강하며 자신의 페이스를 잃지 않는 멘탈 갑입니다.", sit: "비 오는 날 파전 대신 국물이 땡길 때", top: "국산 다시마 한 장 더", mate: "진라면 약간매운맛형", t: "#멘탈갑 #외유내강 #뚝심", pname: "오동통면", pdesc: "오동통한 면발과 완도산 청정 다시마의 얼큰한 국물" },
+                jjashullang: { name: "짜슐랭형", sub: "고급스러운 취향의 스마트 컨슈머", desc: "새로운 경험을 좋아하면서도 실용성을 놓치지 않는 똑똑한 성향입니다. 퀄리티 높은 식사나 아이템을 합리적으로 즐길 줄 아는 센스가 탁월합니다.", sit: "주말 점심, 중식이 땡길 때", top: "계란 프라이 반숙", mate: "진짬뽕형", t: "#스마트컨슈머 #고급취향 #합리적", pname: "짜슐랭", pdesc: "복작복작 조리법으로 진하게 즐기는 짜장라면의 정점" },
+                bibim: { name: "진비빔면형", sub: "시원시원하고 거침없는 에너자이저", desc: "말과 행동이 시원시원하고 사교성이 좋아 어디서든 분위기를 주도합니다. 활동적인 액티비티를 좋아하며 더위를 날려버릴 상큼한 에너지를 가졌습니다.", sit: "더운 여름, 입맛이 없을 때", top: "아삭한 오이 채썰기", mate: "진라면 매운맛형", t: "#에너자이저 #사교성갑 #시원시원", pname: "진비빔면", pdesc: "타마린드 양념소스로 시원하고 매콤새콤한 비빔면" },
+                cupNoodle: { name: "컵누들형", sub: "가볍고 산뜻한 자기관리 끝판왕", desc: "다이어트나 자기관리에 관심이 많고 실용성을 중요시합니다. 군더더기 없이 깔끔한 라이프스타일을 추구하며, 가벼운 발걸음으로 트렌드를 쫓아갑니다.", sit: "늦은 밤, 야식이 너무 땡기지만 양심에 찔릴 때", top: "훈제 닭가슴살 찢어 넣기", mate: "참깨라면형", t: "#자기관리 #다이어터 #산뜻함", pname: "컵누들", pdesc: "칼로리 부담 없이 가볍게 즐기는 당면 베이스 누들" },
+                realCheese: { name: "리얼치즈라면형", sub: "애교 만점 사랑둥이", desc: "꾸덕하고 부드러운 치즈처럼 곁에 있는 사람의 기분을 녹여주는 애교 많은 성격입니다. 예쁘고 귀여운 것을 좋아하며, 감정 표현에 솔직하고 사랑스럽습니다.", sit: "기분 꿀꿀해서 꾸덕한 위로가 필요할 때", top: "매콤한 청양고추 살짝", mate: "크림진짬뽕형", t: "#사랑둥이 #애교만점 #솔직함", pname: "리얼치즈라면", pdesc: "진짜 치즈 소스가 들어있어 꾸덕하고 진한 치즈의 풍미" }
+            }
+        },
+        en: {
+            ui: {
+                start_title: "🍜 What's Your Otoki Ramen<br>Persona?",
+                start_sub: "Find out which Otoki Ramen matches<br>your personality with 20 questions!",
+                btn_start: "Start Test",
+                badge: "My K-Ramen Persona is?",
+                cap_guide: "Long press or capture the image to share on your story!",
+                sit: "Best Situation", top: "Perfect Topping", mate: "Best Match",
+                prod_title: "How about this ramen?", btn_mall: "Buy on Otoki Official Mall",
+                rec_title: "You might also like",
+                vote_title: "Which Otoki ramen do you want to try most?", vote_sel: "Select one", btn_vote: "Vote",
+                btn_share: "📱 Share Result", btn_retry: "Retake Test",
+                share_text: "Check out your Otoki Ramen persona!\n\n#Ottogi #KRamyun #KFood",
+                voted: "Vote submitted! Thanks for participating in the global poll."
+            },
+            q: [
+                ["When choosing a menu at a restaurant?", "Proven best seller", "Curious new menu"],
+                ["Travel style?", "Strictly planned itinerary", "Go with the flow, spontaneous"],
+                ["Weekend plans?", "Chilling at home with Netflix", "Touring hot spots & cafes"],
+                ["When eating spicy food?", "Mildly spicy is enough", "Must sweat it out!"],
+                ["When you see a new trend?", "Not my style, I skip", "I have to try it at least once"],
+                ["When cooking?", "Fast, practical, and easy", "Plating beautifully for vibes"],
+                ["Meeting friends?", "Quiet place, 1-on-1 deep talk", "Loud, energetic group party"],
+                ["Stressed out! What to eat?", "Spicy and stimulating", "Sweet or creamy and soft"],
+                ["When buying things, what matters more?", "Cost-effectiveness & utility", "Design & packaging vibes"],
+                ["Learning a new hobby?", "Reading club or crafting", "Climbing or running crew"],
+                ["SNS usage style?", "Mostly lurking, rarely posting", "Active story updates everyday"],
+                ["In a team project?", "Organize strictly by rules", "Suggest out-of-the-box ideas"],
+                ["Cooking ramen?", "Exactly by the recipe on the back", "Create my own recipe (cheese, sausage)"],
+                ["Fashion style?", "Clean, basic tones", "Popping colors or patterns"],
+                ["Sudden hangout invite?", "Drained... make an excuse", "Love it! I'm on my way"],
+                ["11 PM, craving a midnight snack", "Hold it in. Eat tomorrow morning", "Eat first, worry about swelling later"],
+                ["New slang/memes?", "Don't know. Have to search", "Already using them in real life"],
+                ["At a cafe, I usually order?", "My usual Iced/Hot Americano", "Pretty seasonal limited menu"],
+                ["In a conversation?", "Usually listen and react", "Lead the topic and talk"],
+                ["Condition of your room?", "Always clean, everything in place", "Slightly messy makes me comfortable"]
+            ],
+            // Results translation simplified for brevity, maintaining structure
+            r: {
+                jinMild: { name: "Jin Ramen Mild Type", sub: "Universally loved, comfortable vibe", desc: "You have a rounded personality. You pursue stable and comfortable relationships and love a peaceful daily life.", sit: "Rainy weekend chilling", top: "Soft beaten egg", mate: "Sesame Ramen Type", t: "#Peaceful #Stable #Likable", pname: "Jin Ramen Mild", pdesc: "Deep and smooth broth loved by everyone" },
+                jinMedium: { name: "Jin Ramen Medium Type", sub: "The perfect balance keeper", desc: "You maintain a perfect balance between rationality and emotion. You are flexible and a reliable supporter in a group.", sit: "Morning camping trip", top: "Chopped green onions", mate: "Odongtong Myon Type", t: "#Balanced #Sensible #Flexible", pname: "Jin Ramen", pdesc: "Perfect K-Ramen balance between mild and spicy" },
+                jinSpicy: { name: "Jin Ramen Spicy Type", sub: "Extrovert enjoying the thrill", desc: "Energetic and social. You enjoy a bit of spicy thrill and challenges in daily life, staying ahead of trends.", sit: "After Han River chicken & beer", top: "One slice of cheese", mate: "Jin Bibim Myon Type", t: "#Extrovert #SpicyLife #Challenger", pname: "Jin Ramen Spicy", pdesc: "Fantastic harmony of chewy noodles and rich spicy broth" },
+                sesame: { name: "Sesame Ramen Type", sub: "Detail-oriented charmer", desc: "Looks ordinary but has deep, savory charm. You are sentimental and sensitive, knowing how to care for small details.", sit: "Late night studying snack", top: "Microwave for 2 mins", mate: "Jin Mild Type", t: "#DetailMaster #Savory #Sentimental", pname: "Sesame Ramen", pdesc: "Ultimate savory taste with egg block and sesame oil" },
+                jinJjambbong: { name: "Jin Jjambbong Type", sub: "Charismatic with firm tastes", desc: "You have your own distinct color and depth. You prefer rich experiences over cliché trends.", sit: "Stressful commute home", top: "Some fresh seafood", mate: "Jjashullang Type", t: "#Unique #FirmTaste #Charisma", pname: "Jin Jjambbong", pdesc: "Premium spicy seafood noodle with rich smoky flavor" },
+                creamJjambbong: { name: "Cream Jjambbong Type", sub: "Soft hipster at the trend frontline", desc: "Sensitive to the hippest trends but infinitely soft to people. Great sense of mixing different things harmoniously.", sit: "Setting the mood for a home party", top: "Sprinkle parmesan cheese", mate: "Rose Yeul Type", t: "#Hipster #Trendsetter #SoftInside", pname: "Cream Jin Jjambbong", pdesc: "Rosé jjambbong combining spicy smoky flavor and soft cream" },
+                yeul: { name: "Yeul Ramen Type", sub: "Passion MAX Bulldozer", desc: "When you have a goal, you charge with scary focus. You infuse energy around you with your fiery personality.", sit: "When you want to crush stress", top: "Chunks of soft tofu", mate: "Jin Spicy Type", t: "#Passion #Bulldozer #Straightforward", pname: "Yeul Ramen", pdesc: "Intense spicy taste that blows away your stress" },
+                roseYeul: { name: "Rose Yeul Ramen Type", sub: "Twist charm of thrill and softness", desc: "Sometimes fiery, sometimes sweet. You know all the trending recipes and places, consuming a lot of content.", sit: "Pajama party with friends", top: "Vienna sausages", mate: "Cream Jjambbong Type", t: "#TwistCharm #Trendy #ContentGeek", pname: "Rose Yeul Ramen", pdesc: "Fantastic ratio of Yeul's spice and soft cream" },
+                seaweed: { name: "Beef Seaweed Soup Type", sub: "Heart as deep as the ocean", desc: "You love your peaceful routine. Deep and affectionate, you are the warm person who remembers friends' birthdays.", sit: "Too lazy to cook on your birthday", top: "A piece of Kimchi", mate: "Jin Mild Type", t: "#WarmHeart #OceanDeep #RoutineLover", pname: "Beef Seaweed Soup Ramen", pdesc: "Hearty ramen full of beef brisket and seaweed" },
+                odongtong: { name: "Odongtong Myon Type", sub: "Relaxed but strong inside", desc: "Usually looks laid-back but has strong inner perseverance. Highly stress-resistant and keeps their own pace.", sit: "Craving soup on a rainy day", top: "One more kelp", mate: "Jin Medium Type", t: "#StrongMentality #InnerStrength #PaceMaker", pname: "Odongtong Myon", pdesc: "Plump noodles and spicy broth with clean Wando kelp" },
+                jjashullang: { name: "Jjashullang Type", sub: "Smart consumer with classy tastes", desc: "Loves new experiences but doesn't miss practicality. Excellent sense in enjoying high-quality meals reasonably.", sit: "Craving Chinese food on weekend", top: "Half-boiled egg", mate: "Jin Jjambbong Type", t: "#SmartConsumer #Classy #Reasonable", pname: "Jjashullang", pdesc: "The pinnacle of Jjajang ramen with rich flavor" },
+                bibim: { name: "Jin Bibim Myon Type", sub: "Refreshing and fearless energizer", desc: "Cool in words and actions, very sociable. You love active hobbies and have refreshing energy to blow away the heat.", sit: "Hot summer with no appetite", top: "Shredded crispy cucumber", mate: "Jin Spicy Type", t: "#Energizer #Sociable #Refreshing", pname: "Jin Bibim Myon", pdesc: "Cool, spicy and sour noodles with tamarind sauce" },
+                cupNoodle: { name: "Cup Noodle Type", sub: "Light and fresh self-care master", desc: "Interested in diet/self-care and values practicality. Pursues a clean lifestyle without excess baggage.", sit: "Midnight craving but feeling guilty", top: "Shredded smoked chicken breast", mate: "Sesame Type", t: "#SelfCare #Dieter #Fresh", pname: "Cup Noodle", pdesc: "Glass noodle base to enjoy lightly without calorie burden" },
+                realCheese: { name: "Real Cheese Ramen Type", sub: "Lovely charmer full of affection", desc: "Melts people's moods like thick, soft cheese. Loves pretty and cute things, honest with emotions and lovely.", sit: "Feeling down, needing thick comfort", top: "A bit of spicy green pepper", mate: "Cream Jjambbong Type", t: "#Lovely #Affectionate #Honest", pname: "Real Cheese Ramen", pdesc: "Thick and rich flavor with real liquid cheese sauce" }
+            }
+        },
+        zh: {
+            ui: {
+                start_title: "🍜 你的不倒翁拉面<br>性格类型是？", start_sub: "通过20个问题找出<br>与你最相似的不倒翁拉面！", btn_start: "开始测试", badge: "我的K-拉面人格是？", cap_guide: "长按图片或截图分享到快拍！", sit: "推荐场景", top: "推荐配料", mate: "最佳拍档", prod_title: "这款拉面怎么样？", btn_mall: "在不倒翁官方商城购买", rec_title: "你可能也会喜欢", vote_title: "最想尝试的不倒翁拉面是？", vote_sel: "请选择", btn_vote: "投票", btn_share: "📱 分享结果", btn_retry: "重新测试", share_text: "快来测测你的不倒翁拉面类型！\n\n#不倒翁 #KRamyun", voted: "投票成功！"
+            },
+            q: [
+                ["去餐厅点单时？", "不易踩雷的招牌菜", "好奇尝试新菜单"], ["旅行风格？", "精确到分钟的完美计划", "走到哪算哪的随性"], ["周末安排？", "宅家看剧放松", "打卡热门咖啡厅"], ["吃辣的时候？", "微辣刚刚好", "必须大汗淋漓才痛快"], ["看到流行趋势？", "不是我的风格就不盲从", "流行的一定要试一次"], ["做饭的时候？", "快速方便，实用至上", "精美摆盘，仪式感满满"], ["见朋友时？", "安静的地方1对1深聊", "人多热闹的派对"], ["压力大时想吃？", "麻辣刺激的味道", "甜美或香浓的味道"], ["购物时更看重？", "性价比和实用性", "设计感和包装"], ["学习新爱好？", "安静的读书会或手工", "动感的攀岩或跑步"], ["SNS使用习惯？", "潜水居多，偶尔发帖", "疯狂发快拍分享日常"], ["团队合作中？", "按规定有条不紊整理", "提出打破常规的新点子"], ["煮拉面时？", "严格按照包装背面的说明", "加入奶酪香肠等自创配方"], ["穿衣风格？", "百搭干净的基础色", "亮眼的流行色或图案"], ["突然被约出门？", "心累…找借口拒绝", "太好了！马上出门"], ["晚上11点突然想吃夜宵", "忍住，明早再吃", "先吃了再说，明天再担心发胖"], ["新出的网络热词？", "不太懂，要去搜一下", "已经在生活中频繁使用"], ["去咖啡厅通常点？", "永远的冰/热美式", "高颜值的季节限定"], ["聊天时你通常？", "主要是倾听和回应", "抛出话题主导对话"], ["你的房间状态？", "东西归位，永远整洁", "稍微有点乱才觉得舒服"]
+            ],
+            r: {
+                jinMild: { name: "原味金拉面型", sub: "任何场合都受欢迎的国民好感型", desc: "性格圆滑没有棱角，追求稳定舒适的关系，比起刺激更爱平和小日常。", sit: "下雨的周末宅家放松", top: "打个嫩滑鸡蛋", mate: "芝麻拉面型", t: "#好脾气 #求稳 #国民好感", pname: "原味金拉面", pdesc: "汤底深厚柔和，男女老少皆宜的国民拉面" },
+                jinMedium: { name: "微辣金拉面型", sub: "深谙完美平衡的和平主义者", desc: "理性和感性平衡得极好，能根据情况灵活应对，是群体中可靠的帮手。", sit: "和朋友露营的清晨", top: "撒点葱花", mate: "乌冬汤面型", t: "#平衡大师 #高情商 #外柔内刚", pname: "金拉面", pdesc: "介于原味与辣味之间的完美K-拉面" },
+                jinSpicy: { name: "辣味金拉面型", sub: "享受适度刺激的社交达人", desc: "精力充沛喜欢社交，在日常中享受一点辣味刺激和挑战，紧跟潮流。", sit: "汉江边吃完炸鸡后", top: "加一片芝士", mate: "真拌面型", t: "#社交达人 #热辣人生 #勇于挑战", pname: "辣味金拉面", pdesc: "劲道面条与浓郁辣汤的梦幻联动" },
+                sesame: { name: "芝麻拉面型", sub: "越了解越有魅力的细节控", desc: "看似普通实则深藏醇厚魅力，心思细腻感性，懂得照顾微小细节。", sit: "熬夜复习肚子饿时", top: "微波炉叮2分钟", mate: "原味金拉面型", t: "#细节控 #醇厚性格 #感性派", pname: "芝麻拉面", pdesc: "鸡蛋块与芝麻油炒制出的极致醇香" },
+                jinJjambbong: { name: "真海鲜面型", sub: "品味坚定的个性派", desc: "有着强烈的个人色彩，不盲目跟风，更偏爱有深度的体验，极具魅力。", sit: "压力山大的下班路上", top: "加点新鲜海鲜", mate: "炸酱面型", t: "#个性派 #坚定品味 #气场全开", pname: "真海鲜面", pdesc: "浓郁火烤味与劲道粗面的高端海鲜面" },
+                creamJjambbong: { name: "奶油真海鲜面型", sub: "走在潮流前线的温柔潮人", desc: "对最新潮流敏感，待人却无限温柔，极具将异质事物和谐融合的品味。", sit: "想营造家庭派对氛围时", top: "撒点帕马森奶酪粉", mate: "玫瑰热拉面型", t: "#潮人 #潮流风向标 #外刚内柔", pname: "奶油真海鲜面", pdesc: "辣味火烤香与柔和奶油结合的玫瑰海鲜面" },
+                yeul: { name: "热拉面型", sub: "热情MAX推土机", desc: "一旦有了目标就会全神贯注地冲刺。性格火热，能给周围人带来能量。", sit: "想用辣味击碎压力时", top: "大块嫩豆腐", mate: "辣味金拉面型", t: "#热情爆棚 #推土机 #直进本能", pname: "热拉面", pdesc: "让人压力全消的爽快浓烈辣味" },
+                roseYeul: { name: "玫瑰热拉面型", sub: "刺激与柔和兼具的反转魅力", desc: "时而火爆时而甜蜜，拥有反转魅力。熟知各种流行菜谱和玩乐，内容消耗量大。", sit: "和朋友开睡衣派对时", top: "小维也纳香肠", mate: "奶油真海鲜面型", t: "#反转魅力 #社交货币 #内容狂人", pname: "玫瑰热拉面", pdesc: "热拉面的辣与奶油的柔和相遇的梦幻比例" },
+                seaweed: { name: "牛肉海带汤面型", sub: "如大海般宽广深沉的心", desc: "深情且温暖，比起刺激更爱平静规律的生活，最会给周围人准备惊喜。", sit: "过生日懒得煮海带汤时", top: "配一块泡菜", mate: "原味金拉面型", t: "#温柔体贴 #心如大海 #规律生活", pname: "牛肉海带汤面", pdesc: "满满牛肉和海带的营养滋补拉面" },
+                odongtong: { name: "乌冬汤面型", sub: "从容且内涵丰富的外柔内刚", desc: "平时看着慢悠悠，实则内心十分坚定。抗压能力强，从不打乱自己的节奏。", sit: "下雨天不想吃煎饼想喝汤时", top: "再加一片海带", mate: "微辣金拉面型", t: "#心态超好 #外柔内刚 #定力足", pname: "乌冬汤面", pdesc: "胖嘟嘟的面条与莞岛纯净海带煮出的辣汤" },
+                jjashullang: { name: "炸酱面型", sub: "品味高级的聪明消费者", desc: "喜欢新体验又不失实用性的聪明性格。懂得合理享受高品质餐饮或好物。", sit: "周末中午想吃中餐时", top: "半熟煎蛋", mate: "真海鲜面型", t: "#聪明消费 #高级品味 #理性", pname: "炸酱面", pdesc: "用复式烹饪法浓郁享用的炸酱面巅峰" },
+                bibim: { name: "真拌面型", sub: "直爽无所畏惧的活力素", desc: "言行爽快，社交能力强，经常主导氛围。喜欢活跃的活动，拥有驱散炎热的清新能量。", sit: "炎热夏天没胃口时", top: "切点爽脆黄瓜丝", mate: "辣味金拉面型", t: "#活力素 #社交达人 #直爽", pname: "真拌面", pdesc: "罗望子酱汁带来清凉酸辣的拌面" },
+                cupNoodle: { name: "杯面型", sub: "轻盈清爽的自我管理大师", desc: "热衷减肥或自我管理，重视实用。追求极简干净的生活方式，脚步轻快地追赶潮流。", sit: "深夜想吃夜宵又良心不安时", top: "撕点烟熏鸡胸肉", mate: "芝麻拉面型", t: "#自我管理 #减肥星人 #清爽", pname: "杯面(Cup Noodle)", pdesc: "粉丝做底，毫无卡路里负担的轻食面" },
+                realCheese: { name: "芝士拉面型", sub: "满分撒娇小可爱", desc: "像浓郁柔软的芝士一样能融化身边人的心情。喜欢漂亮可爱的事物，感情表达直率而讨喜。", sit: "心情郁闷需要浓浓安慰时", top: "稍微加点青阳辣椒", mate: "奶油真海鲜面型", t: "#小可爱 #撒娇满分 #直率", pname: "芝士拉面", pdesc: "含有真正液体芝士包，浓郁醇香" }
+            }
+        },
+        ja: {
+            ui: {
+                start_title: "🍜 あなたのオットギラーメン<br>タイプは？", start_sub: "20の質問から、あなたに一番似ている<br>オットギラーメンを見つけてみよう！", btn_start: "テストを始める", badge: "私のK-ラーメンペルソナは？", cap_guide: "画像を長押ししてストーリーにシェアしよう！", sit: "おすすめの状況", top: "おすすめトッピング", mate: "最高の相棒", prod_title: "このラーメンはどう？", btn_mall: "オットギ公式モールで購入", rec_title: "こんなラーメンも好きかも", vote_title: "一番食べてみたいオットギラーメンは？", vote_sel: "選択してください", btn_vote: "投票する", btn_share: "📱 結果をシェア", btn_retry: "もう一度テストする", share_text: "あなたのオットギラーメンタイプも確認してみて！\n\n#オットギ #Kラーメン", voted: "投票が完了しました！"
+            },
+            q: [
+                ["レストランでメニューを決める時？", "失敗しない定番メニュー", "気になる新メニュー"], ["旅行のスタイルは？", "分刻みの完璧な計画", "足の向くまま、直感で"], ["週末の予定は？", "家でNetflixを見て癒やされる", "人気のカフェやスポット巡り"], ["辛いものを食べる時？", "美味しく食べられる辛さがいい", "汗をかいてストレス発散！"], ["流行のアイテムを見たら？", "自分のスタイルじゃなければスルー", "流行っているなら一度はやってみる"], ["料理をする時のスタイルは？", "速くて簡単な実用性100%", "綺麗に盛り付けて映えを意識"], ["友達と会う時？", "静かな場所で1対1で深く話す", "大人数でワイワイ楽しく"], ["ストレスMAXの時に食べたいのは？", "辛くて刺激的な味", "甘い、またはクリーミーで優しい味"], ["買い物で重視するのは？", "コスパと実用性", "デザインやパッケージの雰囲気"], ["新しい趣味を始めるなら？", "静かな読書会や手芸", "アクティブなボルダリングやランニング"], ["SNSの使い方は？", "見る専門、たまに投稿", "ストーリーで日常を積極的にシェア"], ["チームのプロジェクトでは？", "ルール通りにしっかりまとめる", "枠にとらわれないアイデアを出す"], ["ラーメンを作る時？", "袋の裏のレシピ通りにきっちり", "チーズやソーセージなど自分流にアレンジ"], ["普段のファッションは？", "無難でスッキリしたベーシックカラー", "パッと目を引くポイントカラーや柄"], ["当日の急な誘い", "気疲れする…言い訳して断る", "最高！すぐに家を出る"], ["夜11時、無性に夜食が食べたい", "我慢する。明日の朝食べよう", "とりあえず食べて明日のむくみは明日悩む"], ["新しいネットスラング", "よく知らない。意味を調べる", "すでに日常会話で使っている"], ["カフェでよく頼むのは？", "いつものアイス/ホットアメリカーノ", "季節限定の可愛い新作メニュー"], ["会話中のあなたは？", "主にリアクションして聞き役", "話題を提供して会話をリードする"], ["自分の部屋の状態は？", "常に定位置にあり、綺麗", "少し散らかっている方が落ち着く"]
+            ],
+            r: {
+                jinMild: { name: "ジンラーメンマイルド型", sub: "いつでも愛される国民的愛されキャラ", desc: "角のない丸い性格。安定した関係を好み、刺激より平和な日常を愛するタイプ。親和性が高いです。", sit: "雨の週末、家で癒やされたい時", top: "ふわふわ卵", mate: "ごまラーメン型", t: "#平和主義 #安定思考 #愛されキャラ", pname: "ジンラーメンマイルド", pdesc: "深くて優しいスープで誰でも楽しめる代表的ラーメン" },
+                jinMedium: { name: "ジンラーメンやや辛口型", sub: "完璧なバランスを知る平和主義者", desc: "理性と感性のバランスが絶妙。状況に合わせて柔軟に対応でき、グループで頼りになるサポーターです。", sit: "友達とのキャンプの朝", top: "刻みネギ", mate: "オドントン麺型", t: "#バランス職人 #センス抜群 #外柔内剛", pname: "ジンラーメン", pdesc: "マイルドと辛口の間、完璧なバランスのK-ラーメン" },
+                jinSpicy: { name: "ジンラーメンスパイシー型", sub: "適度な刺激を楽しむインフルエンサー", desc: "エネルギーに溢れ、社交的。日常に少しのスリルと挑戦を楽しみ、トレンドにも敏感です。", sit: "漢江でチキンとビールを楽しんだ後", top: "スライスチーズ1枚", mate: "ジンビビン麺型", t: "#社交的 #スパイシーライフ #チャレンジャー", pname: "ジンラーメンスパイシー", pdesc: "モチモチ麺と濃厚な辛いスープの幻想的な調和" },
+                sesame: { name: "ごまラーメン型", sub: "知るほどに魅力的なディテール職人", desc: "平凡に見えて実は深くて香ばしい魅力の持ち主。感受性が豊かで、小さな気配りができる繊細さがあります。", sit: "深夜の試験勉強でお腹が空いた時", top: "電子レンジで2分調理", mate: "ジンラーメンマイルド型", t: "#気配り上手 #香ばしい魅力 #感性派", pname: "ごまラーメン", pdesc: "卵ブロックとごま油で仕上げた究極の香ばしさ" },
+                jinJjambbong: { name: "ジンチャンポン型", sub: "確固たる好みを持つ個性派", desc: "自分の確固たる色と深みを持っています。ありきたりな流行より、自分の心惹かれる濃厚な経験を好みます。", sit: "ストレスの多い仕事帰り", top: "新鮮なシーフード", mate: "チャシュラン型", t: "#個性派 #ブレない好み #カリスマ", pname: "ジンチャンポン", pdesc: "濃厚な炭火の香りと太麺のプレミアムチャンポン" },
+                creamJjambbong: { name: "クリームジンチャンポン型", sub: "トレンドの最前線にいる優しいヒップスター", desc: "最新トレンドに敏感でありながら、人には限りなく優しい性格。異なるものを調和させるセンスが抜群です。", sit: "ホームパーティーで雰囲気を出したい時", top: "粉チーズをパラパラ", mate: "ロゼヨルラーメン型", t: "#ヒップスター #トレンドセッター #外剛内柔", pname: "クリームジンチャンポン", pdesc: "スパイシーな炭火香と優しいクリームが合わさったロゼチャンポン" },
+                yeul: { name: "ヨルラーメン型", sub: "情熱MAXのブルドーザー", desc: "目標ができると恐ろしい集中力で突進する情熱家。強烈でホットな性格で周囲にエネルギーを与えます。", sit: "辛さでストレスをぶっ壊したい時", top: "おぼろ豆腐をたっぷり", mate: "ジンラーメンスパイシー型", t: "#情熱MAX #ブルドーザー #直進本能", pname: "ヨルラーメン", pdesc: "ストレスが吹き飛ぶピリッと強烈な辛さ" },
+                roseYeul: { name: "ロゼヨルラーメン型", sub: "刺激と優しさを兼ね備えたギャップ萌え", desc: "時にはホットに、時にはスウィートに振る舞うギャップの持ち主。流行りのレシピや遊びを熟知しています。", sit: "友達とのパジャマパーティー", top: "ウインナーソーセージ", mate: "クリームジンチャンポン型", t: "#ギャップ萌え #トレンド好き #コンテンツオタク", pname: "ロゼヨルラーメン", pdesc: "ヨルラーメンの辛さとクリームの優しさの黄金比" },
+                seaweed: { name: "牛肉わかめスープラーメン型", sub: "海のように広くて深い心", desc: "平和なルーティンを愛し、愛情深くて温かい性格。周りの人の誕生日や記念日を一番よく覚えているタイプです。", sit: "自分の誕生日でわかめスープを作るのが面倒な時", top: "キムチを一切れのせる", mate: "ジンラーメンマイルド型", t: "#愛情深い #海のような心 #ルーティン好き", pname: "牛肉わかめスープラーメン", pdesc: "牛肉とわかめがたっぷり入った栄養満点ラーメン" },
+                odongtong: { name: "オドントン麺型", sub: "のんびりしているが芯が強い", desc: "普段はのんびりして見えますが、自分だけの揺るぎない芯を持っています。ストレスに強くマイペースを保ちます。", sit: "雨の日、チヂミの代わりにスープが飲みたい時", top: "昆布をもう一枚追加", mate: "ジンラーメンやや辛口型", t: "#メンタル強 #外柔内剛 #マイペース", pname: "オドントン麺", pdesc: "太麺と莞島産の清浄昆布が効いたピリ辛スープ" },
+                jjashullang: { name: "チャシュラン型", sub: "高級志向のスマートコンシューマー", desc: "新しい経験が好きでありながら実用性も逃さない賢い性格。質の高い食事やアイテムを合理的に楽しむセンスがあります。", sit: "週末の昼、中華が食べたい時", top: "半熟目玉焼き", mate: "ジンチャンポン型", t: "#賢い消費者 #高級志向 #合理的", pname: "チャシュラン", pdesc: "独自の調理法で濃厚に楽しむジャージャー麺の頂点" },
+                bibim: { name: "ジンビビン麺型", sub: "サバサバして物怖じしないエナジャイザー", desc: "言動が爽やかで社交性が高く、雰囲気をリードします。アクティブな趣味を好み、暑さを吹き飛ばす爽やかなエネルギーを持っています。", sit: "暑い夏、食欲がない時", top: "シャキシャキの千切りきゅうり", mate: "ジンラーメンスパイシー型", t: "#エナジャイザー #社交的 #サバサバ", pname: "ジンビビン麺", pdesc: "タマリンドソースで涼しく甘酸っぱいビビン麺" },
+                cupNoodle: { name: "カップヌードル型", sub: "軽やかで爽やかな自己管理の達人", desc: "ダイエットや自己管理に関心が高く実用性を重視。無駄のないスッキリとしたライフスタイルを追求します。", sit: "深夜の夜食欲求、でも罪悪感がある時", top: "スモーク鶏胸肉を割いて入れる", mate: "ごまラーメン型", t: "#自己管理 #ダイエッター #爽やか", pname: "カップヌードル", pdesc: "春雨ベースでカロリーの負担なく軽く楽しめる麺" },
+                realCheese: { name: "リアルチーズラーメン型", sub: "愛嬌満点の愛されキャラ", desc: "濃厚で柔らかいチーズのように、そばにいる人の気持ちを溶かす愛嬌のある性格。感情表現が豊かで愛らしいです。", sit: "気分が落ち込んで濃厚な慰めが欲しい時", top: "ピリ辛の青唐辛子を少し", mate: "クリームジンチャンポン型", t: "#愛されキャラ #愛嬌満点 #素直", pname: "リアルチーズラーメン", pdesc: "本物の液体チーズソースが入った濃厚なチーズの風味" }
+            }
+        },
+        vi: {
+            ui: {
+                start_title: "🍜 Bạn thuộc kiểu Mì Ottogi<br>nào?", start_sub: "Tìm ra loại Mì Ottogi phù hợp với<br>tính cách của bạn qua 20 câu hỏi!", btn_start: "Bắt đầu làm bài", badge: "K-Ramen Persona của tôi là?", cap_guide: "Nhấn giữ hoặc chụp màn hình để chia sẻ lên Story!", sit: "Hoàn cảnh lý tưởng", top: "Topping đề xuất", mate: "Bạn tâm giao", prod_title: "Loại mì này thì sao?", btn_mall: "Mua trên Ottogi Official Mall", rec_title: "Có thể bạn cũng thích", vote_title: "Bạn muốn thử mì Ottogi nào nhất?", vote_sel: "Vui lòng chọn", btn_vote: "Bình chọn", btn_share: "📱 Chia sẻ kết quả", btn_retry: "Làm lại bài kiểm tra", share_text: "Khám phá kiểu mì Ottogi của bạn nhé!\n\n#Ottogi #KFood", voted: "Bình chọn thành công!"
+            },
+            q: [
+                ["Khi chọn món ở nhà hàng?", "Món best-seller an toàn", "Món mới lạ gây tò mò"], ["Phong cách du lịch?", "Lịch trình lên kế hoạch hoàn hảo", "Đi đến đâu hay đến đó"], ["Cuối tuần của bạn?", "Ở nhà cày phim thư giãn", "Đi dạo quán cà phê hot hit"], ["Khi ăn cay?", "Cay vừa phải là ngon nhất", "Phải đổ mồ hôi mới đã!"], ["Khi thấy một xu hướng mới?", "Không hợp style thì bỏ qua", "Đang hot thì phải thử một lần"], ["Khi nấu ăn?", "Nhanh chóng, tiện lợi, thực tế", "Trang trí thật đẹp để sống ảo"], ["Khi gặp bạn bè?", "Chỗ yên tĩnh tâm sự 1-1", "Tiệc tùng đông người sôi động"], ["Khi bị stress, bạn thèm ăn gì?", "Món cay nồng kích thích", "Món ngọt hoặc béo ngậy êm dịu"], ["Khi mua sắm, bạn quan tâm gì hơn?", "Giá cả và tính thực tế", "Thiết kế và bao bì đẹp"], ["Nếu học một sở thích mới?", "Đọc sách hoặc làm thủ công", "Leo núi hoặc câu lạc bộ chạy bộ"], ["Phong cách dùng mạng xã hội?", "Chỉ lướt xem hoặc thỉnh thoảng đăng", "Đăng Story cập nhật cuộc sống mỗi ngày"], ["Khi làm việc nhóm?", "Sắp xếp mọi thứ theo đúng quy tắc", "Đưa ra những ý tưởng đột phá"], ["Khi nấu mì gói?", "Nấu đúng y như hướng dẫn sau gói", "Tự sáng tạo thêm phô mai, xúc xích"], ["Phong cách ăn mặc?", "Màu cơ bản, đơn giản gọn gàng", "Màu sắc nổi bật hoặc họa tiết phá cách"], ["Cuộc hẹn đột xuất trong ngày?", "Mệt lắm... tìm cớ từ chối", "Tuyệt vời! Lên đồ đi ngay"], ["11 giờ đêm, thèm ăn khuya kinh khủng", "Cố nhịn. Sáng mai ăn bù", "Cứ ăn đi, chuyện sưng mặt để mai tính"], ["Từ lóng/Meme mới trên mạng?", "Không rành lắm, phải đi tra từ điển", "Đã dùng thành thạo ngoài đời thực"], ["Đến quán cà phê, bạn thường gọi?", "Americano đá/nóng quen thuộc", "Menu giới hạn theo mùa nhìn xinh xắn"], ["Khi trò chuyện?", "Chủ yếu lắng nghe và phản hồi", "Dẫn dắt câu chuyện và chia sẻ"], ["Tình trạng phòng của bạn?", "Mọi thứ đúng vị trí, luôn gọn gàng", "Hơi bừa bộn một chút mới thấy thoải mái"]
+            ],
+            // Simplified vi translations for token size
+            r: {
+                jinMild: { name: "Jin Ramen Mild", sub: "Quốc dân, dễ mến trong mọi hoàn cảnh", desc: "Bạn có tính cách hòa đồng, không góc cạnh. Theo đuổi sự bình yên và các mối quan hệ ổn định.", sit: "Cuối tuần mưa, thư giãn ở nhà", top: "Một quả trứng đánh tan", mate: "Sesame Ramen", t: "#BìnhYên #ỔnĐịnh #DễMến", pname: "Jin Ramen Mild", pdesc: "Nước dùng sâu lắng, mềm mại ai cũng thích" },
+                jinMedium: { name: "Jin Ramen Medium", sub: "Nhà kiến tạo hòa bình cân bằng hoàn hảo", desc: "Cân bằng tuyệt vời giữa lý trí và cảm xúc. Ứng biến linh hoạt, là người hỗ trợ đáng tin cậy.", sit: "Buổi sáng đi cắm trại cùng bạn bè", top: "Hành lá xắt nhỏ", mate: "Odongtong Myon", t: "#CânBằng #TinhTế #LinhHoạt", pname: "Jin Ramen", pdesc: "Sự cân bằng K-Ramen hoàn hảo giữa cay và không cay" },
+                jinSpicy: { name: "Jin Ramen Spicy", sub: "Người hướng ngoại thích sự kích thích", desc: "Tràn đầy năng lượng. Bạn thích một chút gia vị thử thách trong cuộc sống và rất nhạy bén với xu hướng.", sit: "Sau khi ăn gà rán uống bia ở sông Hàn", top: "Một lát phô mai", mate: "Jin Bibim Myon", t: "#HướngNgoại #ThíchThửThách #TrànĐầyNăngLượng", pname: "Jin Ramen Spicy", pdesc: "Sự kết hợp hoàn hảo giữa sợi mì dai và nước dùng cay nồng" },
+                sesame: { name: "Sesame Ramen", sub: "Bậc thầy chi tiết tinh tế", desc: "Trông bình thường nhưng có sức hút đậm đà. Bạn nhạy cảm, tinh tế và biết cách chăm sóc những chi tiết nhỏ.", sit: "Đói bụng khi ôn thi lúc nửa đêm", top: "Quay lò vi sóng 2 phút", mate: "Jin Ramen Mild", t: "#TinhTế #ĐậmĐà #CảmXúc", pname: "Sesame Ramen (Mì Mè)", pdesc: "Hương vị mè thơm lừng cùng khối trứng thật" },
+                jinJjambbong: { name: "Jin Jjambbong", sub: "Cá tính với sở thích kiên định", desc: "Bạn có màu sắc và chiều sâu riêng. Thích những trải nghiệm đậm đà thay vì chạy theo xu hướng nhàm chán.", sit: "Trên đường đi làm về cực kỳ stress", top: "Thêm chút hải sản tươi", mate: "Jjashullang", t: "#CáTính #KiênĐịnh #SứcHút", pname: "Jin Jjambbong", pdesc: "Mì hải sản cay cao cấp với hương vị khói nướng" },
+                creamJjambbong: { name: "Cream Jjambbong", sub: "Hipster dịu dàng dẫn đầu xu hướng", desc: "Nhạy cảm với xu hướng nhưng cực kỳ dịu dàng với mọi người. Có gu thẩm mỹ kết hợp mọi thứ hài hòa.", sit: "Muốn tạo không khí cho bữa tiệc tại nhà", top: "Rắc thêm bột phô mai", mate: "Rose Yeul Ramen", t: "#Hipster #DẫnĐầuXuHướng #DịuDàng", pname: "Cream Jin Jjambbong", pdesc: "Mì hải sản sốt kem hoa hồng cay nhẹ vị khói" },
+                yeul: { name: "Yeul Ramen", sub: "Cỗ máy ủi tràn đầy nhiệt huyết", desc: "Đã nhắm đến mục tiêu là tập trung cao độ. Tính cách nhiệt tình, rực lửa, truyền năng lượng cho mọi người.", sit: "Khi muốn đập tan stress bằng vị cay", top: "Đậu hũ non cắt cục", mate: "Jin Ramen Spicy", t: "#NhiệtHuyết #CỗMáyỦi #ThẳngThắn", pname: "Yeul Ramen", pdesc: "Vị cay mãnh liệt đánh bay mọi căng thẳng" },
+                roseYeul: { name: "Rose Yeul Ramen", sub: "Sức hút trái ngược giữa kích thích và dịu êm", desc: "Lúc thì bùng nổ, lúc thì ngọt ngào. Nắm bắt mọi công thức và trò vui đang hot, là một người sành sỏi nội dung.", sit: "Tiệc đồ ngủ cùng bạn bè", top: "Xúc xích mini", mate: "Cream Jjambbong", t: "#SứcHútTráiNgược #BắtTrend #SànhSỏi", pname: "Rose Yeul Ramen", pdesc: "Tỉ lệ vàng giữa vị cay của Yeul và kem mềm mịn" },
+                seaweed: { name: "Beef Seaweed Soup Ramen", sub: "Trái tim rộng lớn như đại dương", desc: "Yêu thích nhịp sống bình yên. Sâu sắc và tình cảm, bạn là người ấm áp luôn nhớ sinh nhật của mọi người.", sit: "Ngày sinh nhật nhưng lười nấu canh rong biển", top: "Ăn kèm một miếng Kimchi", mate: "Jin Ramen Mild", t: "#ẤmÁp #ĐạiDương #BìnhYên", pname: "Beef Seaweed Soup Ramen", pdesc: "Mì canh rong biển thịt bò bổ dưỡng, tốt cho sức khỏe" },
+                odongtong: { name: "Odongtong Myon", sub: "Thong thả nhưng nội tâm vững vàng", desc: "Trông có vẻ ung dung nhưng có ý chí rất kiên định. Chịu áp lực cực tốt và luôn giữ vững nhịp độ của mình.", sit: "Ngày mưa thèm một bát súp nóng hổi", top: "Thêm một lá rong biển", mate: "Jin Ramen Medium", t: "#TinhThầnThép #VữngVàng #UngDung", pname: "Odongtong Myon", pdesc: "Sợi mì to dai với nước dùng cay từ rong biển thanh khiết" },
+                jjashullang: { name: "Jjashullang", sub: "Người tiêu dùng thông minh, gu cao cấp", desc: "Thích trải nghiệm mới nhưng không bỏ qua tính thực tế. Rất sành sỏi trong việc tận hưởng những điều chất lượng cao.", sit: "Trưa cuối tuần thèm món Trung", top: "Trứng ốp la lòng đào", mate: "Jin Jjambbong", t: "#TiêuDùngThôngMinh #GuCaoCấp #ThựcTế", pname: "Jjashullang", pdesc: "Đỉnh cao mì tương đen đậm đà với phương pháp nấu tiện lợi" },
+                bibim: { name: "Jin Bibim Myon", sub: "Năng lượng sảng khoái, không ngại ngùng", desc: "Lời nói và hành động dứt khoát, hòa đồng và thích dẫn dắt bầu không khí. Mang nguồn năng lượng tươi mát xua tan cái nóng.", sit: "Mùa hè nóng bức, chán ăn", top: "Dưa leo thái sợi giòn rụm", mate: "Jin Ramen Spicy", t: "#NăngLượng #HòaĐồng #SảngKhoái", pname: "Jin Bibim Myon", pdesc: "Mì trộn chua cay mát lạnh với sốt me chua" },
+                cupNoodle: { name: "Cup Noodle", sub: "Bậc thầy quản lý bản thân thanh thoát", desc: "Quan tâm đến ăn kiêng và chăm sóc bản thân. Theo đuổi lối sống tối giản, gọn gàng và bắt kịp xu hướng một cách nhẹ nhàng.", sit: "Đêm khuya thèm ăn nhưng sợ mập", top: "Thêm ức gà xông khói xé sợi", mate: "Sesame Ramen", t: "#QuảnLýBảnThân #ĂnKiêng #ThanhThoát", pname: "Cup Noodle", pdesc: "Sợi miến nhẹ nhàng, không lo gánh nặng calo" },
+                realCheese: { name: "Real Cheese Ramen", sub: "Cục cưng đáng yêu tràn ngập tình yêu", desc: "Như phô mai tan chảy, bạn làm ấm lòng những người xung quanh. Thích những thứ dễ thương, thành thật với cảm xúc.", sit: "Đang buồn và cần một sự an ủi béo ngậy", top: "Thêm chút ớt xanh cay nhẹ", mate: "Cream Jjambbong", t: "#ĐángYêu #CụcCưng #ThànhThật", pname: "Real Cheese Ramen", pdesc: "Sốt phô mai lỏng thật cho hương vị đậm đà và béo ngậy" }
+            }
+        }
+    };
+
+    // --- 4. Application State & Logic ---
+    let currentLang = 'ko';
+    let currentStep = 0;
+    let scores = [0, 0, 0, 0, 0]; // Adv, Emo, Tre, Ext, Sti
+    let finalType = '';
+
+    function el(id) { return document.getElementById(id); }
+    function setView(id) {
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        el(id).classList.add('active');
+    }
+
+    function setLang(lang) {
+        currentLang = lang;
+        const txt = i18n[lang].ui;
+        
+        // Update Start View
+        el('ui-start-title').innerHTML = txt.start_title;
+        el('ui-start-sub').innerHTML = txt.start_sub;
+        el('btn-start').innerText = txt.btn_start;
+        
+        // Update Result View UI strings
+        el('res-badge').innerText = txt.badge;
+        el('ui-cap-guide').innerText = txt.cap_guide;
+        el('ui-sit').innerText = txt.sit;
+        el('ui-top').innerText = txt.top;
+        el('ui-mate').innerText = txt.mate;
+        el('ui-prod-title').innerText = txt.prod_title;
+        el('ui-btn-mall').innerText = txt.btn_mall;
+        el('ui-rec-title').innerText = txt.rec_title;
+        el('ui-vote-title').innerText = txt.vote_title;
+        el('ui-vote-sel').innerText = txt.vote_sel;
+        el('btn-vote').innerText = txt.btn_vote;
+        el('btn-share').innerText = txt.btn_share;
+        el('btn-retry').innerText = txt.btn_retry;
+
+        setView('view-start');
+    }
+
+    function startQuiz() {
+        currentStep = 0;
+        scores = [0, 0, 0, 0, 0];
+        renderQuestion();
+        setView('view-quiz');
+    }
+
+    function renderQuestion() {
+        const qData = i18n[currentLang].q[currentStep];
+        el('q-curr').innerText = currentStep + 1;
+        el('q-fill').style.width = ((currentStep + 1) / MQS * 100) + '%';
+        
+        const qBox = el('q-text');
+        qBox.style.animation = 'none';
+        qBox.offsetHeight; /* trigger reflow */
+        qBox.style.animation = 'fadeIn 0.4s ease';
+        
+        qBox.innerText = qData[0];
+        el('ans-a').innerText = qData[1];
+        el('ans-b').innerText = qData[2];
+    }
+
+    function handleAnswer(choice) {
+        const rule = scoringRules[currentStep][choice];
+        for(let i=0; i<5; i++) scores[i] += rule[i];
+        
+        currentStep++;
+        if (currentStep < MQS) {
+            renderQuestion();
+        } else {
+            calcResult();
+        }
+    }
+
+    function calcResult() {
+        let minDist = Infinity;
+        let bestMatch = rTypes[0];
+
+        // 유클리디안 거리 기반 가장 가까운 벡터 찾기
+        for (const type of rTypes) {
+            const target = targetVectors[type];
+            let dist = 0;
+            for(let i=0; i<5; i++) {
+                dist += Math.pow(scores[i] - target[i], 2);
+            }
+            if (dist < minDist) {
+                minDist = dist;
+                bestMatch = type;
+            }
+        }
+        
+        finalType = bestMatch;
+        showResult();
+    }
+
+    function showResult() {
+        const rData = i18n[currentLang].r[finalType];
+        
+        // 1. Story Card
+        // 타입별 이모지 매핑
+        const emojiMap = { jinMild:'🍜', jinMedium:'🌶️', jinSpicy:'🔥', sesame:'🥚', jinJjambbong:'🥢', creamJjambbong:'🧀', yeul:'🌶', roseYeul:'🌹', seaweed:'🍖', odongtong:'🌊', jjashullang:'🖤', bibim:'☀️', cupNoodle:'🥤', realCheese:'🧀' };
+        
+        el('res-emoji').innerText = emojiMap[finalType] || '🍜';
+        el('res-title').innerText = rData.name;
+        el('res-subtitle').innerText = rData.sub;
+        el('res-desc').innerText = rData.desc;
+        el('res-tags').innerText = rData.t;
+
+        // 2. Info Box
+        el('res-sit').innerText = rData.sit;
+        el('res-top').innerText = rData.top;
+        el('res-mate').innerText = i18n[currentLang].r[Object.keys(targetVectors).find(key => i18n.ko.r[key].name === i18n.ko.r[finalType].mate) || 'jinMild'].name;
+
+        // 3. Product & Mall
+        el('res-prod-img').innerText = emojiMap[finalType] || '🍜';
+        el('res-prod-name').innerText = rData.pname;
+        el('res-prod-desc').innerText = rData.pdesc;
+
+        // 4. Recommendations (Randomly pick 2 different from result)
+        let recs = rTypes.filter(t => t !== finalType);
+        recs = recs.sort(() => 0.5 - Math.random()).slice(0, 2);
+        
+        el('rec1-img').innerText = emojiMap[recs[0]];
+        el('rec1-name').innerText = i18n[currentLang].r[recs[0]].name;
+        el('rec2-img').innerText = emojiMap[recs[1]];
+        el('rec2-name').innerText = i18n[currentLang].r[recs[1]].name;
+
+        window.scrollTo(0,0);
+        setView('view-result');
+    }
+
+    // --- 5. Interactions ---
+    function openMall() {
+        const url = productLinks[finalType] || "https://www.ottogimall.co.kr";
+        window.open(url, '_blank');
+    }
+
+    function shareSNS() {
+        const shareText = i18n[currentLang].ui.share_text;
+        
+        if (navigator.share) {
+            navigator.share({
+                title: 'Ottogi Ramen Test',
+                text: shareText,
+                url: window.location.href
+            }).catch(console.error);
+        } else {
+            // Fallback copy to clipboard
+            const dummy = document.createElement('textarea');
+            document.body.appendChild(dummy);
+            dummy.value = shareText + "\n" + window.location.href;
+            dummy.select();
+            document.execCommand('copy');
+            document.body.removeChild(dummy);
+            alert("Link copied to clipboard!");
+        }
+    }
+
+    function submitVote() {
+        const sel = el('vote-select').value;
+        if(!sel) {
+            alert(i18n[currentLang].ui.vote_sel);
+            return;
+        }
+        alert(i18n[currentLang].ui.voted);
+        // 향후 백엔드 API 연동 가능: fetch('/api/vote', { method: 'POST', body: JSON.stringify({ lang: currentLang, vote: sel }) })
+    }
+</script>
+
+</body>
+</html>
